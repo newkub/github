@@ -1,29 +1,43 @@
-//! Central store location — single source for the `.tui/` state dir.
-//! Config override: `TUI_DIR` env var or `[store] dir` in `.tui.toml`.
+//! Central data location — single source for the `cli-github` state dir.
+//!
+//! Resolution order:
+//! 1. `paths::set_data_dir()` (the `--data-dir` CLI flag),
+//! 2. `CLI_GITHUB_HOME` env var,
+//! 3. `~/cli-github` (`$HOME`, falling back to `%USERPROFILE%` on Windows).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::sync::OnceLock;
 
-/// Resolve the state dir for `root`: env `TUI_DIR` > `.tui.toml [store] dir`
-/// > default `.tui`.
-pub fn tui_dir(root: &Path) -> PathBuf {
-    if let Ok(d) = std::env::var("TUI_DIR") {
+static OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Set the data dir once at startup (from `--data-dir`). First call wins.
+pub fn set_data_dir(dir: PathBuf) {
+    let _ = OVERRIDE.set(dir);
+}
+
+/// Resolve the data dir (see module docs for precedence).
+#[must_use]
+pub fn data_dir() -> PathBuf {
+    if let Some(d) = OVERRIDE.get() {
+        return d.clone();
+    }
+    if let Ok(d) = std::env::var("CLI_GITHUB_HOME") {
         if !d.trim().is_empty() {
             return PathBuf::from(d);
         }
     }
-    let toml = root.join(".tui.toml");
-    if let Ok(text) = std::fs::read_to_string(&toml) {
-        for line in text.lines() {
-            let t = line.trim();
-            if let Some(v) = t.strip_prefix("dir") {
-                if let Some(val) = v.trim_start().strip_prefix('=') {
-                    let val = val.trim().trim_matches('"').trim_matches('\'');
-                    if !val.is_empty() && !val.starts_with('[') {
-                        return root.join(val);
-                    }
-                }
-            }
+    home_dir().join("cli-github")
+}
+
+/// `$HOME` on unix, `%USERPROFILE%` (then `%HOME%`) on Windows, `.` fallback.
+fn home_dir() -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(h) = std::env::var_os("USERPROFILE") {
+            return PathBuf::from(h);
         }
     }
-    root.join(".tui")
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
 }

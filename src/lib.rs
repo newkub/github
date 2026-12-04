@@ -1,14 +1,12 @@
-//! # `tui`
+//! # `cli-github`
 //!
-//! Terminal file manager built with [`ratatui`] and the shared
-//! [`ratatui-ui`] design system. Follows Clean Architecture:
-//! `domain` (pure models/operations) → `application` (use cases + ports) →
-//! `adapters` (filesystem/preview/system) → `presentation` (TUI).
-//!
-//! [`ratatui`]: https://docs.rs/ratatui
+//! Standalone GitHub CLI/TUI — `gh` CLI backed pull requests, issues,
+//! notifications, actions, releases and repo info. Clean Architecture:
+//! `application` (use cases + ports) → `adapters` (gh CLI, settings) →
+//! `presentation` (ratatui TUI + non-interactive CLI).
 
 pub mod adapters;
 pub mod application;
-pub mod domain;
+pub mod cli;
 pub mod presentation;
 pub mod shared;

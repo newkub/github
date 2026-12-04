@@ -22,7 +22,6 @@ impl FilesTuiApp {
                 Constraint::Length(1),
             ])
             .split(area);
-        self.zones2(v[0], v[1]);
         // sub-tab strip
         let tabs = [
             " prs ",
@@ -51,9 +50,11 @@ impl FilesTuiApp {
         Paragraph::new(Line::from(spans)).render(v[0], frame.buffer_mut());
 
         // info strip
-        let info = if self.gh.authed() {
+        let info = if !self.gh_probed {
+            format!(" {} · probing gh… ", self.dir.display())
+        } else if self.gh.authed() {
             format!(
-                " {} · {} · {} rows · Enter: open · R: refresh · 1/2/3: tabs ",
+                " {} · {} · {} rows · Enter: open · R: refresh · 1-7: tabs ",
                 self.gh.repo_name().unwrap_or_else(|| "(no repo)".into()),
                 self.gh.status(),
                 self.gh_rows.len()

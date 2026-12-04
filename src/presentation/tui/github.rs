@@ -1,9 +1,11 @@
-//! GitHub tab — gh CLI backed: PRs / Issues / Notifications sub-tabs.
-//! Rendering lives in `github_render.rs`.
+//! GitHub view — gh CLI backed: PRs / Issues / Notifications / Actions /
+//! Releases / Commits / Repo sub-tabs. Rendering lives in `github_render.rs`.
 
 use ratatui_ui::toast::ToastLevel;
 
-use super::app::{FilesTuiApp, View};
+use crate::application::ports::GithubOps;
+
+use super::app::FilesTuiApp;
 
 /// GitHub sub-tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,24 +48,25 @@ impl GhTab {
 pub type GhRow = (u64, String, String, String);
 
 impl FilesTuiApp {
-    /// Ensure gh state is probed; refresh current sub-tab data.
+    /// Kick off a background probe + row fetch for the current sub-tab.
+    /// `gh` calls can take seconds, so they never block the event loop.
     pub(crate) fn refresh_gh(&mut self) {
-        if !self.gh_probed {
-            self.gh.probe(self.uc.cwd());
-            self.gh_probed = true;
-        }
-        let dir = self.uc.cwd().to_path_buf();
         let idx = GhTab::ALL
             .iter()
             .position(|t| *t == self.gh_tab)
             .unwrap_or(0);
-        self.gh_rows = self.gh.rows(idx, &dir);
-        if self.gh_sel >= self.gh_rows.len() {
-            self.gh_sel = self.gh_rows.len().saturating_sub(1);
-        }
+        self.gh_fetch_tab = idx;
+        let dir = self.dir.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let gh = crate::adapters::github::Gh::probe(&dir);
+            let rows = gh.rows(idx, &dir);
+            let _ = tx.send((gh, idx, rows));
+        });
+        self.gh_rx = Some(rx);
     }
 
-    /// GitHub tab keys (Normal mode).
+    /// GitHub keys (Normal mode).
     pub(crate) fn gh_key(&mut self, key: crossterm::event::KeyEvent) {
         use crossterm::event::KeyCode;
         let len = self.gh_rows.len();
@@ -129,11 +132,7 @@ impl FilesTuiApp {
             KeyCode::Char('g') => self.gh_sel = 0,
             KeyCode::Char('G') => self.gh_sel = len.saturating_sub(1),
             KeyCode::Enter => self.gh_open_selected(),
-            KeyCode::Char('R') => {
-                self.gh_probed = false;
-                self.refresh_gh();
-            }
-            KeyCode::Char('t') | KeyCode::Esc => self.view = View::Files,
+            KeyCode::Char('R') => self.refresh_gh(),
             _ => {}
         }
     }
@@ -144,14 +143,14 @@ impl FilesTuiApp {
             return;
         };
         if *num == 0 {
-            return; // notifications have no number
+            return; // notifications/runs/releases/commits/repo have no number
         }
         let kind = match self.gh_tab {
             GhTab::Prs => "pr",
             GhTab::Issues => "issue",
             _ => return,
         };
-        let dir = self.uc.cwd().to_path_buf();
+        let dir = self.dir.clone();
         match self.gh.open_web(&dir, kind, *num) {
             Ok(()) => self.toast("Opened in browser", ToastLevel::Success),
             Err(e) => self.toast(e.to_string(), ToastLevel::Error),

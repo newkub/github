@@ -124,9 +124,18 @@ pub(super) fn run_timeout(
             Err(e) => return Err(Error::System(e.to_string())),
         }
     }
-    child
+    let out = child
         .wait_with_output()
-        .map_err(|e| Error::System(e.to_string()))
+        .map_err(|e| Error::System(e.to_string()))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(Error::System(if stderr.is_empty() {
+            format!("gh {} failed", args.first().copied().unwrap_or(""))
+        } else {
+            stderr
+        }));
+    }
+    Ok(out)
 }
 
 impl crate::application::ports::GithubOps for Gh {
@@ -220,5 +229,29 @@ impl crate::application::ports::GithubOps for Gh {
     }
     fn open_web(&self, dir: &Path, kind: &str, number: u64) -> Result<()> {
         Gh::open_web(self, dir, kind, number)
+    }
+    fn pr_list(&self, dir: &Path, state: &str, limit: u32) -> Result<serde_json::Value> {
+        self.pr_list_json(dir, state, limit)
+    }
+    fn pr_view(&self, dir: &Path, number: u64) -> Result<serde_json::Value> {
+        self.pr_view_json(dir, number)
+    }
+    fn issue_list(&self, dir: &Path, state: &str, limit: u32) -> Result<serde_json::Value> {
+        self.issue_list_json(dir, state, limit)
+    }
+    fn issue_view(&self, dir: &Path, number: u64) -> Result<serde_json::Value> {
+        self.issue_view_json(dir, number)
+    }
+    fn notif_list(&self) -> Result<serde_json::Value> {
+        self.notif_list_json()
+    }
+    fn run_list(&self, dir: &Path, limit: u32) -> Result<serde_json::Value> {
+        self.run_list_json(dir, limit)
+    }
+    fn release_list(&self, dir: &Path, limit: u32) -> Result<serde_json::Value> {
+        self.release_list_json(dir, limit)
+    }
+    fn repo_view(&self, dir: &Path) -> Result<serde_json::Value> {
+        self.repo_view_json(dir)
     }
 }
