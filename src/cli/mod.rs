@@ -10,6 +10,7 @@ use serde_json::Value;
 
 mod commands;
 mod fmt;
+mod write_cmds;
 use fmt::*;
 
 use crate::application::github::GithubUseCase;
@@ -125,6 +126,46 @@ pub(crate) fn parse_u32(s: &str, what: &str) -> CliResult<u32> {
         .map_err(|_| CliError::Usage(format!("invalid {what}: '{s}'")))
 }
 
+/// First positional arg as u64.
+pub(crate) fn num_arg(args: &mut Vec<String>, usage: &str) -> CliResult<u64> {
+    let n = args
+        .first()
+        .cloned()
+        .ok_or_else(|| CliError::Usage(usage.into()))?;
+    let num = parse_u64(&n, "number")?;
+    args.remove(0);
+    Ok(num)
+}
+
+/// `--body`/`-b` option.
+pub(crate) fn take_body(args: &mut Vec<String>) -> Option<String> {
+    take_opt(args, "--body").or_else(|| take_opt(args, "-b"))
+}
+
+/// Require `-y`/`--yes` for destructive ops (non-tty: no prompt).
+pub(crate) fn require_yes(args: &mut Vec<String>, what: &str) -> CliResult<()> {
+    if take_flag(args, "-y") || take_flag(args, "--yes") {
+        Ok(())
+    } else {
+        Err(CliError::Usage(format!(
+            "{what} is destructive — pass -y/--yes to confirm"
+        )))
+    }
+}
+
+/// Shared `--watch`/`--interval` option parsing (default 10s).
+pub(crate) fn watch_opts(args: &mut Vec<String>) -> CliResult<(bool, u64)> {
+    let watch = take_flag(args, "--watch");
+    let interval = take_opt(args, "--interval")
+        .map(|v| parse_u32(&v, "--interval").map(u64::from))
+        .transpose()?
+        .unwrap_or(10);
+    if interval == 0 {
+        return Err(CliError::Usage("--interval must be > 0".into()));
+    }
+    Ok((watch, interval))
+}
+
 /// Repo dir for `gh` — `--dir <path>` option or process cwd.
 fn repo_dir(args: &mut Vec<String>) -> CliResult<PathBuf> {
     if let Some(d) = take_opt(args, "--dir") {
@@ -199,10 +240,10 @@ fn dispatch(cli: &Cli) -> CliResult<()> {
     match cmd.as_str() {
         "pr" | "prs" => commands::pr_cmd(&gh, &dir, &mut args, cli),
         "issue" | "issues" => commands::issue_cmd(&gh, &dir, &mut args, cli),
-        "comment" => commands::comment_cmd(&gh, &dir, &mut args, cli),
-        "review" => commands::review_cmd(&gh, &dir, &mut args, cli),
-        "search" => commands::search_cmd(&gh, &dir, &mut args, cli),
-        "repo" | "repos" => commands::repo_cmd(&gh, &dir, &mut args, cli),
+        "comment" => write_cmds::comment_cmd(&gh, &dir, &mut args, cli),
+        "review" => write_cmds::review_cmd(&gh, &dir, &mut args, cli),
+        "search" => write_cmds::search_cmd(&gh, &dir, &mut args, cli),
+        "repo" | "repos" => write_cmds::repo_cmd(&gh, &dir, &mut args, cli),
         "notif" | "notifications" => commands::notif_cmd(&gh, &mut args, cli),
         "actions" | "run" | "runs" => commands::actions_cmd(&gh, &dir, &mut args, cli),
         "release" | "releases" => commands::release_cmd(&gh, &dir, &mut args, cli),
