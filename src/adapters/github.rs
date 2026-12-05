@@ -2,12 +2,12 @@
 //! notifications). No token handling needed when `gh auth login` is done.
 
 use std::path::Path;
-use std::process::Command;
-use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::shared::kernel::{Error, Result};
+use crate::shared::kernel::Result;
+
+use super::gh::run_gh;
 
 /// GitHub repo context for the current dir.
 #[derive(Debug, Clone)]
@@ -43,7 +43,7 @@ impl Gh {
     /// Probe gh + auth + repo for `dir`.
     #[must_use]
     pub fn probe(dir: &Path) -> Self {
-        let available = Command::new("gh")
+        let available = std::process::Command::new("gh")
             .arg("--version")
             .output()
             .map(|o| o.status.success())
@@ -56,14 +56,14 @@ impl Gh {
             gh.status = "gh CLI not found — install from cli.github.com".into();
             return gh;
         }
-        gh.authed = run(dir, &["auth", "status"])
+        gh.authed = run_gh(dir, &["auth", "status"])
             .map(|o| o.status.success())
             .unwrap_or(false);
         if !gh.authed {
             gh.status = "not logged in — run `gh auth login`".into();
             return gh;
         }
-        if let Ok(out) = run(
+        if let Ok(out) = run_gh(
             dir,
             &["repo", "view", "--json", "nameWithOwner,defaultBranchRef,stargazerCount,forkCount,primaryLanguage,description"],
         ) {
@@ -90,52 +90,8 @@ impl Gh {
 
     /// Pull requests as display rows `(number, title, author, labels)`.
     pub fn open_web(&self, dir: &Path, kind: &str, number: u64) -> Result<()> {
-        run(dir, &[kind, "view", &number.to_string(), "--web"]).map(|_| ())
+        run_gh(dir, &[kind, "view", &number.to_string(), "--web"]).map(|_| ())
     }
-}
-
-pub(super) fn run(dir: &Path, args: &[&str]) -> Result<std::process::Output> {
-    run_timeout(dir, args, Duration::from_secs(30))
-}
-
-pub(super) fn run_timeout(
-    dir: &Path,
-    args: &[&str],
-    timeout: Duration,
-) -> Result<std::process::Output> {
-    let mut child = Command::new("gh")
-        .args(args)
-        .current_dir(dir)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .map_err(|e| Error::System(format!("gh spawn: {e}")))?;
-    let deadline = std::time::Instant::now() + timeout;
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if std::time::Instant::now() < deadline => {
-                std::thread::sleep(Duration::from_millis(80));
-            }
-            Ok(None) => {
-                let _ = child.kill();
-                return Err(Error::System("gh timeout".into()));
-            }
-            Err(e) => return Err(Error::System(e.to_string())),
-        }
-    }
-    let out = child
-        .wait_with_output()
-        .map_err(|e| Error::System(e.to_string()))?;
-    if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        return Err(Error::System(if stderr.is_empty() {
-            format!("gh {} failed", args.first().copied().unwrap_or(""))
-        } else {
-            stderr
-        }));
-    }
-    Ok(out)
 }
 
 impl crate::application::ports::GithubOps for Gh {
@@ -253,5 +209,57 @@ impl crate::application::ports::GithubOps for Gh {
     }
     fn repo_view(&self, dir: &Path) -> Result<serde_json::Value> {
         self.repo_view_json(dir)
+    }
+    fn pr_create(
+        &self,
+        dir: &Path,
+        title: &str,
+        body: &str,
+        draft: bool,
+        base: Option<&str>,
+    ) -> Result<serde_json::Value> {
+        self.pr_create(dir, title, body, draft, base)
+    }
+    fn issue_create(&self, dir: &Path, title: &str, body: &str) -> Result<serde_json::Value> {
+        self.issue_create(dir, title, body)
+    }
+    fn pr_checkout(&self, dir: &Path, number: u64) -> Result<serde_json::Value> {
+        self.pr_checkout(dir, number)
+    }
+    fn pr_diff(&self, dir: &Path, number: u64, patch: bool) -> Result<serde_json::Value> {
+        self.pr_diff(dir, number, patch)
+    }
+    fn pr_checks(&self, dir: &Path, number: u64) -> Result<serde_json::Value> {
+        self.pr_checks(dir, number)
+    }
+    fn comment(&self, dir: &Path, kind: &str, number: u64, body: &str) -> Result<Value> {
+        self.comment(dir, kind, number, body)
+    }
+    fn review(
+        &self,
+        dir: &Path,
+        number: u64,
+        action: &str,
+        body: Option<&str>,
+    ) -> Result<serde_json::Value> {
+        self.review(dir, number, action, body)
+    }
+    fn pr_merge(&self, dir: &Path, number: u64, method: &str) -> Result<serde_json::Value> {
+        self.pr_merge(dir, number, method)
+    }
+    fn pr_close(&self, dir: &Path, number: u64) -> Result<serde_json::Value> {
+        self.pr_close(dir, number)
+    }
+    fn issue_close(&self, dir: &Path, number: u64) -> Result<serde_json::Value> {
+        self.issue_close(dir, number)
+    }
+    fn search(&self, query: &str, kind: &str, limit: u32) -> Result<serde_json::Value> {
+        self.search(query, kind, limit)
+    }
+    fn repo_create(&self, name: &str, private: bool) -> Result<serde_json::Value> {
+        self.repo_create(name, private)
+    }
+    fn repo_clone(&self, dir: &Path, name: &str) -> Result<serde_json::Value> {
+        self.repo_clone(dir, name)
     }
 }

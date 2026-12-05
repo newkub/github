@@ -203,18 +203,89 @@ pub(crate) fn format_issue(v: &Value) -> String {
     format_detail(v, "issue")
 }
 
+/// Write-op results — gh stdout wrapped as `{"output": "…"}`.
+pub(crate) fn format_output(v: &Value) -> String {
+    let out = s(v, "output");
+    if out.is_empty() {
+        "done\n".into()
+    } else if out.ends_with('\n') {
+        out
+    } else {
+        format!("{out}\n")
+    }
+}
+
+/// `gh search` results — shape depends on `--type`.
+pub(crate) fn format_search(kind: &str, v: &Value) -> String {
+    let mut out = String::new();
+    for item in arr(v) {
+        match kind {
+            "code" => {
+                let repo = item
+                    .get("repository")
+                    .and_then(|r| r.get("nameWithOwner"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                out.push_str(&format!("{} {}\n", repo, s(item, "path")));
+            }
+            "repos" => {
+                let priv_ = if item.get("isPrivate").and_then(Value::as_bool).unwrap_or(false) {
+                    " [private]"
+                } else {
+                    ""
+                };
+                out.push_str(&format!(
+                    "{}{} {} — {} ({})\n",
+                    s(item, "fullName"),
+                    priv_,
+                    item.get("stargazersCount").and_then(Value::as_u64).unwrap_or(0),
+                    s(item, "description"),
+                    s(item, "url")
+                ));
+            }
+            // prs / issues share the same field names.
+            _ => {
+                out.push_str(&format!(
+                    "#{} {} — {} ({}) {}\n",
+                    item.get("number").and_then(Value::as_u64).unwrap_or(0),
+                    s(item, "title"),
+                    author(item),
+                    s(item, "state"),
+                    s(item, "url")
+                ));
+            }
+        }
+    }
+    if out.is_empty() {
+        "no results\n".into()
+    } else {
+        out
+    }
+}
+
 pub(crate) const USAGE: &str = "\
 usage: cli-github [--data-dir <path>] <command> [options] [--json]
 
 commands:
-  pr list [--state open|closed|all] [--limit N]
+  pr list [--state open|closed|all] [--limit N] [--watch] [--interval S]
   pr view <number>
+  pr create --title <t> [--body <b>] [--draft] [--base <branch>]
+  pr checkout|diff|checks <number>        (diff accepts --patch)
+  pr merge <number> [--squash|--merge|--rebase] -y
+  pr close <number> -y
   issue list [--state open|closed|all] [--limit N]
   issue view <number>
-  notif list
-  actions [--limit N]        workflow runs
+  issue create --title <t> [--body <b>]
+  issue close <number> -y
+  comment <number> -b <body> [--issue]    comment on a PR (default) or issue
+  review <number> [--approve|--request-changes|--comment] [-b <body>]
+  search <query…> [--type prs|issues|code|repos] [--limit N]
+  notif list [--watch] [--interval S]
+  actions [--limit N] [--watch] [--interval S]   workflow runs
   release list [--limit N]
-  repo view
+  repo [view]                             repo info (bare `repo` = view)
+  repo create <name> [--private|--public]
+  repo clone <name>
   open <pr|issue> <number>   open in browser
   status                     gh auth/repo status
   (no command)               launch interactive TUI
@@ -223,4 +294,5 @@ global options:
   --data-dir <path>   state dir (env CLI_GITHUB_HOME, default ~/cli-github)
   --dir <path>        repo dir for gh commands (default: cwd)
   --json, -j          machine-readable output
+  -y, --yes           confirm destructive ops (merge/close)
 ";

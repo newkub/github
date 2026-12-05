@@ -11,7 +11,7 @@ use super::github::Gh;
 
 impl Gh {
     pub fn prs(&self, dir: &Path) -> Result<Vec<(u64, String, String, String)>> {
-        let out = super::github::run(
+        let out = super::gh::run_gh(
             dir,
             &[
                 "pr",
@@ -61,7 +61,7 @@ impl Gh {
 
     /// Issues as display rows `(number, title, author, labels)`.
     pub fn issues(&self, dir: &Path) -> Result<Vec<(u64, String, String, String)>> {
-        let out = super::github::run(
+        let out = super::gh::run_gh(
             dir,
             &[
                 "issue",
@@ -103,7 +103,7 @@ impl Gh {
 
     /// Notifications as display rows `(repo, title, unread)`.
     pub fn notifications(&self) -> Result<Vec<(String, String, bool)>> {
-        let out = super::github::run_timeout(
+        let out = super::gh::run_gh_timeout(
             Path::new("."),
             &["api", "notifications", "--paginate", "-q", ".[:30]"],
             Duration::from_secs(20),
@@ -130,7 +130,7 @@ impl Gh {
 
     /// Workflow runs → `(workflow, title, status, branch)`.
     pub fn runs(&self, dir: &Path) -> Result<Vec<(String, String, String, String)>> {
-        let out = super::github::run(
+        let out = super::gh::run_gh(
             dir,
             &[
                 "run",
@@ -167,7 +167,7 @@ impl Gh {
 
     /// Releases → `(tag, name, date)`.
     pub fn releases(&self, dir: &Path) -> Result<Vec<(String, String, String)>> {
-        let out = super::github::run(
+        let out = super::gh::run_gh(
             dir,
             &[
                 "release",
@@ -210,7 +210,7 @@ impl Gh {
 
     /// Recent commits → `(sha, message, author, date)`.
     pub fn commits(&self, dir: &Path) -> Result<Vec<(String, String, String, String)>> {
-        let out = super::github::run(
+        let out = super::gh::run_gh(
             dir,
             &[
                 "api",

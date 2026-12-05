@@ -92,4 +92,82 @@ impl<A: GithubOps> GithubUseCase<A> {
     pub fn repo_view(&self, dir: &Path) -> Result<Value> {
         self.adapter.repo_view(dir)
     }
+
+    /// `gh pr create`.
+    pub fn pr_create(
+        &self,
+        dir: &Path,
+        title: &str,
+        body: &str,
+        draft: bool,
+        base: Option<&str>,
+    ) -> Result<Value> {
+        self.adapter.pr_create(dir, title, body, draft, base)
+    }
+
+    /// `gh issue create`.
+    pub fn issue_create(&self, dir: &Path, title: &str, body: &str) -> Result<Value> {
+        self.adapter.issue_create(dir, title, body)
+    }
+
+    /// `gh pr checkout`.
+    pub fn pr_checkout(&self, dir: &Path, number: u64) -> Result<Value> {
+        self.adapter.pr_checkout(dir, number)
+    }
+
+    /// `gh pr diff`.
+    pub fn pr_diff(&self, dir: &Path, number: u64, patch: bool) -> Result<Value> {
+        self.adapter.pr_diff(dir, number, patch)
+    }
+
+    /// `gh pr checks`.
+    pub fn pr_checks(&self, dir: &Path, number: u64) -> Result<Value> {
+        self.adapter.pr_checks(dir, number)
+    }
+
+    /// `gh <kind> comment`.
+    pub fn comment(&self, dir: &Path, kind: &str, number: u64, body: &str) -> Result<Value> {
+        self.adapter.comment(dir, kind, number, body)
+    }
+
+    /// `gh pr review`.
+    pub fn review(
+        &self,
+        dir: &Path,
+        number: u64,
+        action: &str,
+        body: Option<&str>,
+    ) -> Result<Value> {
+        self.adapter.review(dir, number, action, body)
+    }
+
+    /// `gh pr merge`.
+    pub fn pr_merge(&self, dir: &Path, number: u64, method: &str) -> Result<Value> {
+        self.adapter.pr_merge(dir, number, method)
+    }
+
+    /// `gh pr close`.
+    pub fn pr_close(&self, dir: &Path, number: u64) -> Result<Value> {
+        self.adapter.pr_close(dir, number)
+    }
+
+    /// `gh issue close`.
+    pub fn issue_close(&self, dir: &Path, number: u64) -> Result<Value> {
+        self.adapter.issue_close(dir, number)
+    }
+
+    /// `gh search`.
+    pub fn search(&self, query: &str, kind: &str, limit: u32) -> Result<Value> {
+        self.adapter.search(query, kind, limit)
+    }
+
+    /// `gh repo create`.
+    pub fn repo_create(&self, name: &str, private: bool) -> Result<Value> {
+        self.adapter.repo_create(name, private)
+    }
+
+    /// `gh repo clone`.
+    pub fn repo_clone(&self, dir: &Path, name: &str) -> Result<Value> {
+        self.adapter.repo_clone(dir, name)
+    }
 }
