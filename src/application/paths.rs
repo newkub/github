@@ -1,9 +1,9 @@
-//! Central data location — single source for the `cli-github` state dir.
+//! Central data location — single source for the `github` state dir.
 //!
 //! Resolution order:
 //! 1. `paths::set_data_dir()` (the `--data-dir` CLI flag),
-//! 2. `CLI_GITHUB_HOME` env var,
-//! 3. `~/cli-github` (`$HOME`, falling back to `%USERPROFILE%` on Windows).
+//! 2. `GITHUB_HOME` env var,
+//! 3. `~/github` (`$HOME`, falling back to `%USERPROFILE%` on Windows).
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -21,12 +21,12 @@ pub fn data_dir() -> PathBuf {
     if let Some(d) = OVERRIDE.get() {
         return d.clone();
     }
-    if let Ok(d) = std::env::var("CLI_GITHUB_HOME") {
+    if let Ok(d) = std::env::var("GITHUB_HOME") {
         if !d.trim().is_empty() {
             return PathBuf::from(d);
         }
     }
-    home_dir().join("cli-github")
+    home_dir().join("github")
 }
 
 /// `$HOME` on unix, `%USERPROFILE%` (then `%HOME%`) on Windows, `.` fallback.

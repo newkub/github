@@ -1,4 +1,4 @@
-//! Non-interactive CLI mode — `cli-github <sub> …` prints text or `--json`.
+//! Non-interactive CLI mode — `github <sub> …` prints text or `--json`.
 //! Every subcommand routes through the `GithubUseCase` port (never adapters
 //! directly), same as the TUI. Handlers live in `commands.rs`; output
 //! formatters in `fmt.rs`.
@@ -229,7 +229,7 @@ fn dispatch(cli: &Cli) -> CliResult<()> {
     let mut args = cli.args.clone();
     let Some(cmd) = args.first().cloned() else {
         // No subcommand → interactive TUI is handled by main.rs before us;
-        // reaching here means `cli-github` was invoked through the lib path.
+        // reaching here means `github` was invoked through the lib path.
         return Err(CliError::Usage("missing subcommand".into()));
     };
     args.remove(0);

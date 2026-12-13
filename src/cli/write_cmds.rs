@@ -16,7 +16,7 @@ pub(crate) fn comment_cmd(
     args: &mut Vec<String>,
     cli: &Cli,
 ) -> CliResult<()> {
-    let num = num_arg(args, "usage: cli-github comment <number> -b <body> [--issue]")?;
+    let num = num_arg(args, "usage: github comment <number> -b <body> [--issue]")?;
     let body = take_body(args)
         .ok_or_else(|| CliError::Usage("comment requires -b/--body".into()))?;
     let kind = if take_flag(args, "--issue") { "issue" } else { "pr" };
@@ -39,7 +39,7 @@ pub(crate) fn review_cmd(
             "review is only for pull requests (use `comment --issue`)".into(),
         ));
     }
-    let num = num_arg(args, "usage: cli-github review <number> [--approve|--request-changes|--comment] [-b body]")?;
+    let num = num_arg(args, "usage: github review <number> [--approve|--request-changes|--comment] [-b body]")?;
     let action = if take_flag(args, "--approve") {
         "approve"
     } else if take_flag(args, "--request-changes") {
@@ -76,7 +76,7 @@ pub(crate) fn search_cmd(
     let query = args.join(" ");
     args.clear();
     if query.is_empty() {
-        return Err(CliError::Usage("usage: cli-github search <query> [--type prs|issues|code|repos]".into()));
+        return Err(CliError::Usage("usage: github search <query> [--type prs|issues|code|repos]".into()));
     }
     let v = gh
         .search(&query, &kind, limit)
@@ -97,7 +97,7 @@ pub(crate) fn repo_cmd(
             let name = args
                 .first()
                 .cloned()
-                .ok_or_else(|| CliError::Usage("usage: cli-github repo create <name> [--private|--public]".into()))?;
+                .ok_or_else(|| CliError::Usage("usage: github repo create <name> [--private|--public]".into()))?;
             args.remove(0);
             let private = !take_flag(args, "--public");
             take_flag(args, "--private");
@@ -110,7 +110,7 @@ pub(crate) fn repo_cmd(
             let name = args
                 .first()
                 .cloned()
-                .ok_or_else(|| CliError::Usage("usage: cli-github repo clone <name>".into()))?;
+                .ok_or_else(|| CliError::Usage("usage: github repo clone <name>".into()))?;
             args.remove(0);
             expect_empty(args)?;
             let v = gh.repo_clone(dir, &name).map_err(|e| fail(e.to_string()))?;

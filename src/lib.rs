@@ -1,4 +1,4 @@
-//! # `cli-github`
+//! # `github`
 //!
 //! Standalone GitHub CLI/TUI — `gh` CLI backed pull requests, issues,
 //! notifications, actions, releases and repo info. Clean Architecture:

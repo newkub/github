@@ -1,22 +1,22 @@
 [package]
-name = "cli-github"
-description = "cli-github — standalone GitHub CLI/TUI (gh CLI backed, ratatui + clean arch)"
+name = "github"
+description = "github — standalone GitHub CLI/TUI (gh CLI backed, ratatui + clean arch)"
 edition = "2021"
 version = "0.1.0"
 authors = ["Wrikka Team"]
 license = "MIT"
-repository = "https://github.com/wrikka/cli-github"
-homepage = "https://github.com/wrikka/cli-github"
+repository = "https://github.com/wrikka/github"
+homepage = "https://github.com/wrikka/github"
 rust-version = "1.70"
 keywords = ["github", "cli", "ratatui", "gh", "terminal"]
 categories = ["command-line-utilities"]
 
 [lib]
-name = "cli_github"
+name = "github"
 path = "src/lib.rs"
 
 [[bin]]
-name = "cli-github"
+name = "github"
 path = "src/main.rs"
 
 [dependencies]

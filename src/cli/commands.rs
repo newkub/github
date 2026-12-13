@@ -34,7 +34,7 @@ pub(crate) fn pr_cmd(
         }
         Some("view") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github pr view <number>")?;
+            let num = num_arg(args, "usage: github pr view <number>")?;
             expect_empty(args)?;
             let v = gh.pr_view(dir, num).map_err(|e| fail(e.to_string()))?;
             emit(cli, &v, format_pr)
@@ -54,14 +54,14 @@ pub(crate) fn pr_cmd(
         }
         Some("checkout") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github pr checkout <number>")?;
+            let num = num_arg(args, "usage: github pr checkout <number>")?;
             expect_empty(args)?;
             let v = gh.pr_checkout(dir, num).map_err(|e| fail(e.to_string()))?;
             emit(cli, &v, format_output)
         }
         Some("diff") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github pr diff <number> [--patch]")?;
+            let num = num_arg(args, "usage: github pr diff <number> [--patch]")?;
             let patch = take_flag(args, "--patch");
             expect_empty(args)?;
             let v = gh.pr_diff(dir, num, patch).map_err(|e| fail(e.to_string()))?;
@@ -69,14 +69,14 @@ pub(crate) fn pr_cmd(
         }
         Some("checks") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github pr checks <number>")?;
+            let num = num_arg(args, "usage: github pr checks <number>")?;
             expect_empty(args)?;
             let v = gh.pr_checks(dir, num).map_err(|e| fail(e.to_string()))?;
             emit(cli, &v, format_output)
         }
         Some("merge") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github pr merge <number> [--squash|--merge|--rebase] -y")?;
+            let num = num_arg(args, "usage: github pr merge <number> [--squash|--merge|--rebase] -y")?;
             let method = if take_flag(args, "--squash") {
                 "squash"
             } else if take_flag(args, "--merge") {
@@ -93,7 +93,7 @@ pub(crate) fn pr_cmd(
         }
         Some("close") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github pr close <number> -y")?;
+            let num = num_arg(args, "usage: github pr close <number> -y")?;
             require_yes(args, "pr close")?;
             expect_empty(args)?;
             let v = gh.pr_close(dir, num).map_err(|e| fail(e.to_string()))?;
@@ -121,7 +121,7 @@ pub(crate) fn issue_cmd(
         }
         Some("view") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github issue view <number>")?;
+            let num = num_arg(args, "usage: github issue view <number>")?;
             expect_empty(args)?;
             let v = gh.issue_view(dir, num).map_err(|e| fail(e.to_string()))?;
             emit(cli, &v, format_issue)
@@ -139,7 +139,7 @@ pub(crate) fn issue_cmd(
         }
         Some("close") => {
             args.remove(0);
-            let num = num_arg(args, "usage: cli-github issue close <number> -y")?;
+            let num = num_arg(args, "usage: github issue close <number> -y")?;
             require_yes(args, "issue close")?;
             expect_empty(args)?;
             let v = gh.issue_close(dir, num).map_err(|e| fail(e.to_string()))?;
@@ -219,7 +219,7 @@ pub(crate) fn open_cmd(gh: &GhUc, dir: &Path, args: &[String], cli: &Cli) -> Cli
     let n = args.get(1).cloned().unwrap_or_default();
     if !matches!(kind.as_str(), "pr" | "issue" | "pull") || n.is_empty() {
         return Err(CliError::Usage(
-            "usage: cli-github open <pr|issue> <number>".into(),
+            "usage: github open <pr|issue> <number>".into(),
         ));
     }
     let kind = if kind == "pull" { "pr" } else { kind.as_str() };

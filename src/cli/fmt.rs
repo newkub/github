@@ -264,7 +264,7 @@ pub(crate) fn format_search(kind: &str, v: &Value) -> String {
 }
 
 pub(crate) const USAGE: &str = "\
-usage: cli-github [--data-dir <path>] <command> [options] [--json]
+usage: github [--data-dir <path>] <command> [options] [--json]
 
 commands:
   pr list [--state open|closed|all] [--limit N] [--watch] [--interval S]
@@ -291,7 +291,7 @@ commands:
   (no command)               launch interactive TUI
 
 global options:
-  --data-dir <path>   state dir (env CLI_GITHUB_HOME, default ~/cli-github)
+  --data-dir <path>   state dir (env GITHUB_HOME, default ~/github)
   --dir <path>        repo dir for gh commands (default: cwd)
   --json, -j          machine-readable output
   -y, --yes           confirm destructive ops (merge/close)

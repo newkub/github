@@ -79,7 +79,7 @@ impl FilesTuiApp {
         if self.mode == Mode::Help {
             HelpModal::new(&self.theme)
                 .sections(meta::help_sections())
-                .title("cli-github — keys")
+                .title("github — keys")
                 .render(area, frame.buffer_mut());
         }
         self.toast_manager().render(area, frame.buffer_mut());

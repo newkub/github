@@ -20,7 +20,7 @@ pub type GhUseCase = GithubUseCase<Gh>;
 /// Background GitHub refresh payload: probed adapter + rows for a tab index.
 type GhRxMsg = (Gh, usize, Vec<super::github::GhRow>);
 
-/// The cli-github application.
+/// The github application.
 pub struct FilesTuiApp {
     /// Repo dir `gh` commands run against (defaults to process cwd).
     pub(crate) dir: std::path::PathBuf,

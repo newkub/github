@@ -1,4 +1,4 @@
-//! Tiny file cache for `gh` list endpoints — `~/cli-github/cache/*.json`
+//! Tiny file cache for `gh` list endpoints — `~/github/cache/*.json`
 //! with a TTL. Keyed by a hash of the fetch arguments; entries older than
 //! the TTL are refetched.
 

@@ -1,8 +1,8 @@
-//! `cli-github` — dual-mode entry point.
+//! `github` — dual-mode entry point.
 //! No args → interactive ratatui TUI; `<subcommand>` → non-interactive CLI.
 
-use cli_github::cli;
-use cli_github::presentation::tui;
+use github::cli;
+use github::presentation::tui;
 
 fn main() -> std::process::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -40,11 +40,11 @@ fn apply_data_dir(args: &[String]) {
     while i < args.len() {
         if args[i] == "--data-dir" {
             if let Some(p) = args.get(i + 1) {
-                cli_github::application::paths::set_data_dir(p.into());
+                github::application::paths::set_data_dir(p.into());
                 return;
             }
         } else if let Some(p) = args[i].strip_prefix("--data-dir=") {
-            cli_github::application::paths::set_data_dir(p.into());
+            github::application::paths::set_data_dir(p.into());
             return;
         }
         i += 1;
