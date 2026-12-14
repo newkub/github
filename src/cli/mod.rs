@@ -249,6 +249,7 @@ fn dispatch(cli: &Cli) -> CliResult<()> {
         "release" | "releases" => commands::release_cmd(&gh, &dir, &mut args, cli),
         "open" => commands::open_cmd(&gh, &dir, args.as_slice(), cli),
         "status" => commands::status_cmd(&dir, cli),
+        "mcp" => crate::mcp::serve().map_err(CliError::Failed),
         "help" | "--help" | "-h" => Err(CliError::Usage(String::new())),
         other => Err(CliError::Usage(format!("unknown subcommand '{other}'"))),
     }

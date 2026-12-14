@@ -8,5 +8,6 @@
 pub mod adapters;
 pub mod application;
 pub mod cli;
+pub mod mcp;
 pub mod presentation;
 pub mod shared;
